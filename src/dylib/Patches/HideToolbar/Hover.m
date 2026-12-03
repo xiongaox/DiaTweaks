@@ -1,6 +1,13 @@
 #import "HideToolbar.h"
+#import "Patches/PeekURLBar/PeekURLBar.h"
 
 static const CGFloat DPToolbarHoverHeight = 8;
+
+// A Peek's bar has nowhere else to be reached from, so it reveals on hover even with Show Toolbar on Hover off.
+// Requiring that option left a Peek with no address bar at all while Hide Toolbar was on.
+static BOOL DPRevealsOnHover(DPToolbarHover *hover) {
+    return DPRevealToolbarOnHover.on || (hover.pane && DPPaneInPeek(hover.pane));
+}
 static char DPHoverKey;
 
 static NSTimer *DPEase(CGFloat from, CGFloat to, void (^step)(CGFloat value, BOOL done)) {
@@ -191,7 +198,7 @@ static NSTimer *DPEase(CGFloat from, CGFloat to, void (^step)(CGFloat value, BOO
 }
 
 - (void)mouseEntered:(NSEvent *)event {
-    if (!DPHideToolbar.on || !DPRevealToolbarOnHover.on || ![self containsPointer]) return;
+    if (!DPHideToolbar.on || !DPRevealsOnHover(self) || ![self containsPointer]) return;
     [self.hideTimer invalidate];
     self.hideTimer = nil;
     self.revealed = YES;
@@ -201,7 +208,7 @@ static NSTimer *DPEase(CGFloat from, CGFloat to, void (^step)(CGFloat value, BOO
     if (!DPHideToolbar.on) return;
     if (!self.revealed) {
         // The pointer left the page upward, over the top of the window: reveal, then hide once it comes back.
-        if (DPRevealToolbarOnHover.on && [self pointerAbovePage]) {
+        if (DPRevealsOnHover(self) && [self pointerAbovePage]) {
             self.revealed = YES;
             [self armHideTimer];
         }
@@ -230,7 +237,7 @@ static NSTimer *DPEase(CGFloat from, CGFloat to, void (^step)(CGFloat value, BOO
     // AppKit posts this whenever firstResponder changes, so ⌘L into a hidden bar reveals it without polling.
     if (DPHideToolbar.on && !self.inPlace) [self observeWindow:self.pane.window];
     else [self stopObservingWindow];
-    BOOL watching = DPHideToolbar.on && DPRevealToolbarOnHover.on && !self.inPlace && !bar.hiddenOrHasHiddenAncestor;
+    BOOL watching = DPHideToolbar.on && DPRevealsOnHover(self) && !self.inPlace && !bar.hiddenOrHasHiddenAncestor;
     NSRect rect = NSZeroRect;
     if (watching) {
         rect = DPLaidOutFrame(bar);
