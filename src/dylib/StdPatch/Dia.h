@@ -12,6 +12,8 @@
 #define DPDiaTrafficLights      "_TtC5ARCUI21WindowStandardButtons"
 #define DPDiaSidebarFooter      "_TtC10TabSidebar26SidebarContainerFooterView"
 #define DPDiaSidebarController  "_TtC10TabSidebar30SidebarContainerViewController"
+// The space/profile menu in the sidebar's header row (the "new ▾" button), not the SpaceSwitcherView dots below.
+#define DPDiaProfileIndicator   "_TtC10TabSidebar29SidebarProfileIndicatorButton"
 #define DPDiaTabStripController "_TtC8TabStrip31TabStripContainerViewController"
 #define DPDiaTabStrip           "_TtCC8TabStrip31TabStripContainerViewControllerP33_466228EC43BE4F33691D8E9BB7BFDE208RootView"
 #define DPDiaTabStripTabs       "TabStrip.TabStripContainerView"
