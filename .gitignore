@@ -2,3 +2,4 @@ build/
 cli/target/
 .DS_Store
 tweaks/index.json.tmp
+docs/arc-sidebar-header-evidence/
