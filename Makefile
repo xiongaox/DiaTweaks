@@ -15,6 +15,18 @@ DYLIB_HEADERS := $(shell find src/dylib -name '*.h')
 HEADERS_BIN := build/dp_headers.bin
 LOCAL_CORE := src/dylib/Local/Local.m src/dylib/Local/Catalog.m src/dylib/Local/Build.m src/dylib/Local/Extract.m src/dylib/Local/State.m
 
+# Chinese Localization's word list is compiled into DiaPatches.dylib as sections instead of loose files, so
+# nothing is written next to Dia and no bundle has to be re-signed. zh-Hans.strings is converted to a binary plist.
+ZH_STRINGS := src/dylib/Patches/Chinese/zh-Hans.strings
+ZH_EXTRA := src/dylib/Patches/Chinese/native-extra.strings
+ZH_EXTRA2 := src/dylib/Patches/Chinese/native-extra2.strings
+ZH_MENU := src/dylib/Patches/Chinese/menu-keys.txt
+ZH_PLIST := build/zh-hans.plist
+ZH_TWEAKS_STRINGS := src/dylib/Patches/Chinese/tweaks-zh.strings
+ZH_TWEAKS_PLIST := build/zh-tweaks.plist
+CHINESE_SECTIONS := -Wl,-sectcreate,__TEXT,__zh_hans,$(ZH_PLIST) -Wl,-sectcreate,__TEXT,__zh_menu,$(ZH_MENU) \
+                    -Wl,-sectcreate,__TEXT,__zh_tweaks,$(ZH_TWEAKS_PLIST)
+
 COMMIT := $(shell git rev-parse HEAD 2>/dev/null)
 
 TWEAK_FILES := $(shell find tweaks -type f ! -name index.json ! -name README.md ! -name '.*' 2>/dev/null)
@@ -30,8 +42,8 @@ build/commit: FORCE | build
 
 FORCE:
 
-build/diapatch: $(wildcard src/diapatch/*.[hm]) build/commit | build
-	clang $(CFLAGS) -DDIATWEAKS_COMMIT='"$(COMMIT)"' -framework AppKit -framework CoreGraphics -framework Security -o $@ $(filter %.m,$^)
+build/diapatch: $(wildcard src/diapatch/*.[hm]) build/commit $(ZH_PLIST) $(ZH_MENU) $(ZH_TWEAKS_PLIST) | build
+	clang $(CFLAGS) $(CHINESE_SECTIONS) -DDIATWEAKS_COMMIT='"$(COMMIT)"' -framework AppKit -framework CoreGraphics -framework Security -o $@ $(filter %.m,$^)
 
 build/DiaPatchesSwift.o: $(DYLIB_SWIFT) | build
 	swiftc $(SWIFTFLAGS) -emit-object -o $@ $^
@@ -74,8 +86,15 @@ build/objsan-tweaks/%.o: tweaks/%.m
 
 -include $(DYLIB_OBJS:.o=.d) $(wildcard build/*.d build/objsan/*.d build/objsan/*/*.d build/objsan/*/*/*.d build/obj-tweaks/*/*.d build/objsan-tweaks/*/*.d)
 
-build/DiaPatches.dylib: $(DYLIB_OBJS) build/DiaPatchesSwift.o $(HEADERS_BIN) $(wildcard $(PASSKEYS)/*) | build
-	clang $(CFLAGS) -Isrc/dylib -dynamiclib $(EXTENSION) -Wl,-sectcreate,__TEXT,__dp_headers,$(HEADERS_BIN) -framework AppKit -framework QuartzCore -framework Metal -framework AVFoundation -framework VideoToolbox -framework CoreMedia -framework CoreVideo -framework UniformTypeIdentifiers \
+build/zh-hans.plist: $(ZH_STRINGS) $(ZH_EXTRA) $(ZH_EXTRA2) | build
+	cat $(ZH_STRINGS) $(ZH_EXTRA) $(ZH_EXTRA2) > build/zh-hans-merged.strings
+	plutil -convert binary1 -o $@.tmp build/zh-hans-merged.strings && mv -f $@.tmp $@
+
+build/zh-tweaks.plist: $(ZH_TWEAKS_STRINGS) | build
+	plutil -convert binary1 -o $@.tmp $< && mv -f $@.tmp $@
+
+build/DiaPatches.dylib: $(DYLIB_OBJS) build/DiaPatchesSwift.o $(HEADERS_BIN) $(wildcard $(PASSKEYS)/*) $(ZH_PLIST) $(ZH_MENU) $(ZH_TWEAKS_PLIST) | build
+	clang $(CFLAGS) -Isrc/dylib -dynamiclib $(EXTENSION) $(CHINESE_SECTIONS) -Wl,-sectcreate,__TEXT,__dp_headers,$(HEADERS_BIN) -framework AppKit -framework QuartzCore -framework Metal -framework AVFoundation -framework VideoToolbox -framework CoreMedia -framework CoreVideo -framework UniformTypeIdentifiers \
 		-L$(SWIFT_LIB) -Wl,-rpath,/usr/lib/swift $(FOUNDATION_MODELS) -o $@ $(filter %.o,$^)
 
 # With DIAPATCH_MANIFEST set, the dylib writes the patch list and exits as it loads, so diapatch never runs.

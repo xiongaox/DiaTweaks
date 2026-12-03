@@ -1,4 +1,5 @@
 #import "StdPatch/StdPatch.h"
+#import "Patches/Chinese/Chinese.h"
 #import <Carbon/Carbon.h>
 
 static const NSEventModifierFlags DPShortcutModifiers = NSEventModifierFlagControl | NSEventModifierFlagOption | NSEventModifierFlagShift | NSEventModifierFlagCommand;
@@ -268,7 +269,7 @@ static NSArray<NSString *> *DPShortcutClashes(DPPatch *patch) {
 NSView *DPShortcutRow(DPPatch *patch) {
     NSTextField *clash = [NSTextField wrappingLabelWithString:@""];
     DPShortcutButton *button = [[DPShortcutButton alloc] initWithPatch:patch clash:clash];
-    NSStackView *row = [NSStackView stackViewWithViews:@[ [NSTextField labelWithString:@"Shortcut"], button ]];
+    NSStackView *row = [NSStackView stackViewWithViews:@[ [NSTextField labelWithString:DPZh(@"Shortcut")], button ]];
     row.distribution = NSStackViewDistributionEqualCentering;
     NSStackView *column = [NSStackView stackViewWithViews:@[ row, clash ]];
     column.orientation = NSUserInterfaceLayoutOrientationVertical;

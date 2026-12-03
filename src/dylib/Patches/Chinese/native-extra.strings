@@ -1,0 +1,23 @@
+/* DiaTweaks 对 dia-zh-patch 词表的补充：Dia 新版本新增、上游尚未收录的原生界面字符串。
+   与 zh-Hans.strings 一起合并成 __zh_hans（见 Makefile）。只放精确的英文 key → 中文。 */
+
+"Peek" = "速览";
+"Peek is a way to preview a link without opening a new tab. It's perfect for quickly looking at a link from an email, news article, or chat thread." = "速览让你无需打开新标签页即可预览链接。适合快速查看邮件、新闻或聊天里提到的链接。";
+"Peek is a way to preview a link without opening a new tab. It’s perfect for quickly looking at a link from an email, news article, or chat thread." = "速览让你无需打开新标签页即可预览链接。适合快速查看邮件、新闻或聊天里提到的链接。";
+"Open Peek when clicking links with Shift held" = "按住 Shift 点击链接时打开速览";
+"Open Peek for links to other sites" = "为指向其他网站的链接打开速览";
+"Automatically connect my logged-in apps" = "自动连接我已登录的应用";
+"Automatically connect my logged-in apps in the %@" = "在“%@”个人资料中自动连接我已登录的应用";
+"All apps" = "所有应用";
+"Connected" = "已连接";
+"Connection error" = "连接错误";
+"MCP not enabled" = "MCP 未启用";
+"Windows & Links" = "窗口与链接";
+"Link Rules…" = "链接规则…";
+"Link Rules..." = "链接规则...";
+"Link Rules work with multiple Profiles. Add another Profile to get started." = "链接规则可用于多个个人资料。添加另一个个人资料即可开始。";
+"Send Chat Prompt Now" = "立即发送聊天提示";
+"Open Daily Brief" = "打开每日简报";
+"Create a new tab inside the current tab group, or a regular new tab if not in a group." = "在当前标签页组内新建标签页；若不在组内，则新建普通标签页。";
+"Perform common actions in Dia faster and from anywhere." = "在 Dia 中更快速地在任何地方执行常用操作。";
+"Select an action to customize its keyboard shortcut." = "选择一个操作即可自定义其键盘快捷键。";

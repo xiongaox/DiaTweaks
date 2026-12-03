@@ -1,6 +1,7 @@
 #import "StdPatch/StdPatch.h"
 #import "Updates/Updates.h"
 #import "SafeMode/SafeMode.h"
+#import "Patches/Chinese/Chinese.h"
 
 void DPInstallSettings(void);
 void DPInstallPreviews(void);

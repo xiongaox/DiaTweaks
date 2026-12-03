@@ -9,7 +9,7 @@ static NSView *DPPartIcon(NSString *part) {
 }
 
 static NSTextField *DPLine(NSString *text, CGFloat size, NSColor *color) {
-    NSTextField *label = [NSTextField labelWithString:text];
+    NSTextField *label = [NSTextField labelWithString:DPZh(text)];
     label.font = [NSFont systemFontOfSize:size];
     label.textColor = color;
     label.lineBreakMode = NSLineBreakByTruncatingTail;
@@ -18,7 +18,7 @@ static NSTextField *DPLine(NSString *text, CGFloat size, NSColor *color) {
 }
 
 static NSButton *DPButton(NSString *title, id target, SEL action, NSString *part) {
-    NSButton *button = [NSButton buttonWithTitle:title target:target action:action];
+    NSButton *button = [NSButton buttonWithTitle:DPZh(title) target:target action:action];
     button.identifier = part;
     return button;
 }
@@ -79,8 +79,9 @@ static NSButton *DPButton(NSString *title, id target, SEL action, NSString *part
             [bar stopAnimation:nil];
             bar.doubleValue = progress;
         }
-        [_details objectForKey:part].stringValue = progress < 0 ? @"Preparing…"
-            : [NSString stringWithFormat:@"Downloading… %.0f%%", progress * 100];
+        [_details objectForKey:part].stringValue = DPChineseTranslate
+            ? (progress < 0 ? @"准备中…" : [NSString stringWithFormat:@"下载中… %.0f%%", progress * 100])
+            : (progress < 0 ? @"Preparing…" : [NSString stringWithFormat:@"Downloading… %.0f%%", progress * 100]);
     }
 }
 
@@ -91,7 +92,7 @@ static NSButton *DPButton(NSString *title, id target, SEL action, NSString *part
     DPUpdates *updates = DPUpdates.shared;
     NSMutableArray<NSView *> *views = [NSMutableArray new];
     NSArray<NSString *> *shown = self.shown;
-    NSString *unchecked = updates.found ? updates.checkProblem : @"Couldn’t check for updates";
+    NSString *unchecked = updates.found ? updates.checkProblem : DPZh(@"Couldn’t check for updates");
 
     if (updates.checking && !shown.count) {
         NSProgressIndicator *spinner = [NSProgressIndicator new];
@@ -141,7 +142,7 @@ static NSButton *DPButton(NSString *title, id target, SEL action, NSString *part
         DPAutoLevel level = DPAutoLevelOf(part);
         NSString *name = DPPartName(part);
         NSPopUpButton *menu = [NSPopUpButton new];
-        [menu addItemsWithTitles:@[@"Off", @"Show in Software Update", @"Download", @"Download and install on quit"]];
+        [menu addItemsWithTitles:@[DPZh(@"Off"), DPZh(@"Show in Software Update"), DPZh(@"Download"), DPZh(@"Download and install on quit")]];
         [menu selectItemAtIndex:level];
         menu.identifier = part;
         menu.target = self;
@@ -166,8 +167,8 @@ static NSButton *DPButton(NSString *title, id target, SEL action, NSString *part
                                                     countStyle:NSByteCountFormatterCountStyleFile];
     BOOL failed = [updates failed:part];
     NSString *detailText = size;
-    if (staged) detailText = installsOnQuit ? @"Installs when you quit" : @"Ready to install";
-    else if (failed) detailText = [updates failure:part] ?: @"Download failed";
+    if (staged) detailText = installsOnQuit ? DPZh(@"Installs when you quit") : DPZh(@"Ready to install");
+    else if (failed) detailText = [updates failure:part] ?: DPZh(@"Download failed");
     NSTextField *detail = DPLine(detailText, 11, failed ? NSColor.systemRedColor : NSColor.secondaryLabelColor);
     if (failed) detail.toolTip = detail.stringValue;
     id rawVersion = found[staged ? @"staged" : @"latest"];

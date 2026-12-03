@@ -26,6 +26,7 @@ NSToolbarItemIdentifier const DPSearchItemIdentifier = @"DiaPatchesSearch";
     if ([content respondsToSelector:@selector(syncWithQuery:)]) {
         _searchItem = [[NSSearchToolbarItem alloc] initWithItemIdentifier:DPSearchItemIdentifier];
         _searchItem.searchField.delegate = self;
+        _searchItem.searchField.placeholderString = DPZh(@"Search");
         [_searchItem.searchField.widthAnchor constraintEqualToConstant:218].active = YES;
     }
     __weak DPPaneView *weakSelf = self;

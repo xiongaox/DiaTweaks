@@ -53,17 +53,17 @@ static void DPLocalAlert(NSWindow *window, NSString *title, NSString *text) {
 }
 
 static NSString *DPLocalStatusText(NSString *status) {
-    if ([status isEqual:@"loaded"]) return @"Loaded";
-    if ([status isEqual:@"ready"]) return @"Ready — relaunch Dia";
-    if ([status isEqual:@"incompatible"]) return @"Incompatible";
-    return @"Build failed";
+    if ([status isEqual:@"loaded"]) return DPZh(@"Loaded");
+    if ([status isEqual:@"ready"]) return DPZh(@"Ready — relaunch Dia");
+    if ([status isEqual:@"incompatible"]) return DPZh(@"Incompatible");
+    return DPZh(@"Build failed");
 }
 
 static NSString *DPLocalKindText(NSString *kind) {
-    if ([kind isEqual:@"patch"]) return @"Patch";
-    if ([kind isEqual:@"dylib"]) return @"Dylib";
-    if ([kind isEqual:@"archive"]) return @"Archive";
-    return @"Source";
+    if ([kind isEqual:@"patch"]) return DPZh(@"Patch");
+    if ([kind isEqual:@"dylib"]) return DPZh(@"Dylib");
+    if ([kind isEqual:@"archive"]) return DPZh(@"Archive");
+    return DPZh(@"Source");
 }
 
 static NSArray<NSString *> *DPLocalKindIcon(NSString *kind) {
@@ -110,10 +110,10 @@ static NSProgressIndicator *DPLocalSpinner(void) {
 
 static NSString *DPLocalRebuiltText(void) {
     NSArray<NSDictionary *> *items = DPLocalItems();
-    if (!items.count) return @"No local tweaks to build.";
+    if (!items.count) return DPZh(@"No local tweaks to build.");
     for (NSDictionary *item in items)
-        if ([item[@"status"] isEqual:@"ready"]) return @"Rebuilt — relaunch Dia to load changes.";
-    return @"All local tweaks built cleanly.";
+        if ([item[@"status"] isEqual:@"ready"]) return DPZh(@"Rebuilt — relaunch Dia to load changes.");
+    return DPZh(@"All local tweaks built cleanly.");
 }
 
 @interface DPLocalButton : NSButton
@@ -146,7 +146,7 @@ static char DPLocalPageKey;
 }
 
 - (NSButton *)button:(NSString *)title action:(SEL)action {
-    return [NSButton buttonWithTitle:title target:self action:action];
+    return [NSButton buttonWithTitle:DPZh(title) target:self action:action];
 }
 
 + (NSArray<NSView *> *)cards { return [[self new] makeCards]; }
@@ -223,7 +223,7 @@ static char DPLocalPageKey;
     NSArray<NSString *> *icon = DPLocalIcon(item);
     NSStackView *heading = DPHeading(icon[0], icon[1], lines);
     if (error.length) heading.alignment = NSLayoutAttributeTop;
-    DPLocalButton *remove = [DPLocalButton buttonWithTitle:@"Remove" target:self action:@selector(remove:)];
+    DPLocalButton *remove = [DPLocalButton buttonWithTitle:DPZh(@"Remove") target:self action:@selector(remove:)];
     remove.payload = item[@"path"];
     [_removeButtons addObject:remove];
     return DPRow(heading, remove);
@@ -247,14 +247,14 @@ static char DPLocalPageKey;
     NSString *symbol = [primary[@"symbol"] length] ? primary[@"symbol"] : @"hammer.fill";
     NSString *tint = [primary[@"tint"] length] ? primary[@"tint"] : @"systemOrangeColor";
     NSString *detail = primary[@"detail"] ?: @"";
-    if (previouslyOn) detail = [@"Previously on · " stringByAppendingString:detail];
+    if (previouslyOn) detail = [NSString stringWithFormat:@"%@ · %@", DPZh(@"Previously on"), detail];
     NSStackView *heading = DPHeading(symbol, tint, @[ DPLocalPrimary(primary[@"title"]), DPLocalSecondary(detail) ]);
     if (installed) {
-        NSButton *done = [NSButton buttonWithTitle:@"Installed" target:nil action:NULL];
+        NSButton *done = [NSButton buttonWithTitle:DPZh(@"Installed") target:nil action:NULL];
         done.enabled = NO;
         return DPRow(heading, done);
     }
-    DPLocalButton *install = [DPLocalButton buttonWithTitle:@"Install" target:self action:@selector(install:)];
+    DPLocalButton *install = [DPLocalButton buttonWithTitle:DPZh(@"Install") target:self action:@selector(install:)];
     install.payload = entry;
     if (![_installing containsObject:entry[@"id"]]) {
         [_installButtons addObject:install];
@@ -332,15 +332,15 @@ static char DPLocalPageKey;
     BOOL busy = _building || _installing.count;
     _add.enabled = _starter.enabled = _rebuild.enabled = editable && !busy;
     for (NSButton *install in _installButtons) install.enabled = editable && !busy;
-    _rebuildDetail.stringValue = _building ? @"Building local tweaks…" : _rebuilt ?: @"Recompile every source and patch tweak in your local folder.";
-    _relaunchDetail.stringValue = ready ? @"Changes are ready and will load when Dia reopens." : @"New or rebuilt tweaks take effect after Dia reopens.";
+    _rebuildDetail.stringValue = _building ? DPZh(@"Building local tweaks…") : (_rebuilt ?: DPZh(@"Recompile every source and patch tweak in your local folder."));
+    _relaunchDetail.stringValue = ready ? DPZh(@"Changes are ready and will load when Dia reopens.") : DPZh(@"New or rebuilt tweaks take effect after Dia reopens.");
     _spinner.hidden = !_building;
     if (_building) [_spinner startAnimation:nil];
     else [_spinner stopAnimation:nil];
 }
 
 - (void)report:(NSString *)text {
-    if (text.length) DPLocalAlert(DPLocalSheetWindow(_installed), @"Local Tweaks", text);
+    if (text.length) DPLocalAlert(DPLocalSheetWindow(_installed), DPZh(@"Local Tweaks"), text);
 }
 
 - (void)changed {
@@ -368,10 +368,10 @@ static char DPLocalPageKey;
 
 - (void)offerRelaunch {
     NSAlert *alert = [NSAlert new];
-    alert.messageText = @"Local tweaks are ready";
-    alert.informativeText = @"Relaunch Dia to load them.";
-    [alert addButtonWithTitle:@"Relaunch Dia"];
-    [alert addButtonWithTitle:@"Later"];
+    alert.messageText = DPZh(@"Local tweaks are ready");
+    alert.informativeText = DPZh(@"Relaunch Dia to load them.");
+    [alert addButtonWithTitle:DPZh(@"Relaunch Dia")];
+    [alert addButtonWithTitle:DPZh(@"Later")];
     DPLocalShow(alert, DPLocalSheetWindow(_installed), ^(NSModalResponse response) {
         if (response == NSAlertFirstButtonReturn) DPHandOffAndQuit(@[ @"apply" ]);
     });
@@ -416,7 +416,7 @@ static char DPLocalPageKey;
     panel.canChooseFiles = YES;
     panel.canChooseDirectories = YES;
     panel.allowsMultipleSelection = YES;
-    panel.message = @"Choose a .m file, a tweak folder, a PR .patch, a .zip or a .dylib.";
+    panel.message = DPZh(@"Choose a .m file, a tweak folder, a PR .patch, a .zip or a .dylib.");
     void (^add)(NSModalResponse) = ^(NSModalResponse response) {
         if (response != NSModalResponseOK) return;
         NSMutableArray<NSString *> *added = [NSMutableArray new];
@@ -457,7 +457,7 @@ static char DPLocalPageKey;
 - (void)remove:(DPLocalButton *)sender {
     NSError *error = nil;
     if (![NSFileManager.defaultManager trashItemAtURL:[NSURL fileURLWithPath:sender.payload] resultingItemURL:NULL error:&error]) {
-        DPLocalAlert(DPLocalSheetWindow(_installed), @"Couldn’t remove that tweak", error.localizedDescription ?: @"Unknown error.");
+        DPLocalAlert(DPLocalSheetWindow(_installed), DPZh(@"Couldn’t remove that tweak"), error.localizedDescription ?: DPZh(@"Unknown error."));
         return;
     }
     [self changed];

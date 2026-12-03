@@ -15,11 +15,12 @@ static NSString *DPUpdateSummary(DPUpdates *updates) {
         available += [updates available:part];
         staged += [updates staged:part];
     }
-    if (staged) return @"Ready to install";
-    if (available) return [NSString stringWithFormat:@"%lu update%@", available, available == 1 ? @"" : @"s"];
-    if (updates.checking) return @"Checking…";
-    if (updates.checkProblem) return @"Couldn’t check";
-    return updates.found ? @"Up to date" : @"";
+    if (staged) return DPZh(@"Ready to install");
+    if (available) return DPChineseTranslate ? [NSString stringWithFormat:@"%lu 个更新", (unsigned long)available]
+                                             : [NSString stringWithFormat:@"%lu update%@", available, available == 1 ? @"" : @"s"];
+    if (updates.checking) return DPZh(@"Checking…");
+    if (updates.checkProblem) return DPZh(@"Couldn’t check");
+    return updates.found ? DPZh(@"Up to date") : @"";
 }
 
 @implementation DPHomeView {
@@ -50,11 +51,11 @@ static NSString *DPUpdateSummary(DPUpdates *updates) {
     _pauseButton = [NSButton buttonWithTitle:@"" target:self action:@selector(togglePause:)];
     NSView *pauseRow = DPRow(_pauseLabel, _pauseButton);
     NSView *restoreRow = DPRow(DPLabel(@"Restore the original Dia without patches.", 13, NSFontWeightRegular, NSColor.labelColor),
-                               [NSButton buttonWithTitle:@"Restore…" target:self action:@selector(restore:)]);
+                               [NSButton buttonWithTitle:DPZh(@"Restore…") target:self action:@selector(restore:)]);
 
     _experimental = [NSSwitch new];
     _experimental.controlSize = NSControlSizeSmall;
-    _experimental.accessibilityLabel = @"Show Experimental Tweaks";
+    _experimental.accessibilityLabel = DPZh(@"Show Experimental Tweaks");
     _experimental.target = self;
     _experimental.action = @selector(toggleExperimental:);
     NSView *experimentalRow = DPRow(DPColumn(@[DPLabel(@"Show Experimental Tweaks", 13, NSFontWeightRegular, NSColor.labelColor),
@@ -62,9 +63,9 @@ static NSString *DPUpdateSummary(DPUpdates *updates) {
                                     _experimental);
     NSView *fileRows = DPGroup(@[
         DPRow(DPLabel(@"Save your tweaks and their settings to a file.", 13, NSFontWeightRegular, NSColor.labelColor),
-              [NSButton buttonWithTitle:@"Export…" target:self action:@selector(exportSettings:)]),
+              [NSButton buttonWithTitle:DPZh(@"Export…") target:self action:@selector(exportSettings:)]),
         DPRow(DPLabel(@"Load tweaks and settings from a file.", 13, NSFontWeightRegular, NSColor.labelColor),
-              [NSButton buttonWithTitle:@"Import…" target:self action:@selector(importSettings:)]),
+              [NSButton buttonWithTitle:DPZh(@"Import…") target:self action:@selector(importSettings:)]),
     ]);
 
     NSTextField *notice = DPLabel(@"DiaTweaks is unofficial and not affiliated with The Browser Company.", 11, NSFontWeightRegular, NSColor.tertiaryLabelColor);
@@ -88,8 +89,10 @@ static NSString *DPUpdateSummary(DPUpdates *updates) {
     _updateSummary.stringValue = DPUpdateSummary(updates);
 
     id installed = updates.found[DPTweaks][@"installed"];
-    if ([installed isKindOfClass:NSString.class]) _version.stringValue = [@"Version " stringByAppendingString:[installed hasPrefix:@"v"] ? [installed substringFromIndex:1] : installed];
-    else _version.stringValue = updates.found ? @"Development build" : @"";
+    if ([installed isKindOfClass:NSString.class]) {
+        NSString *v = [installed hasPrefix:@"v"] ? [installed substringFromIndex:1] : installed;
+        _version.stringValue = DPChineseTranslate ? [NSString stringWithFormat:@"版本 %@", v] : [@"Version " stringByAppendingString:v];
+    } else _version.stringValue = updates.found ? DPZh(@"Development build") : @"";
     _version.hidden = !_version.stringValue.length;
 }
 
@@ -110,10 +113,10 @@ static NSString *DPUpdateSummary(DPUpdates *updates) {
 
 - (void)restore:(id)sender {
     NSAlert *alert = [NSAlert new];
-    alert.messageText = @"Restore the original Dia?";
-    alert.informativeText = @"Dia will relaunch without patches, and its own updater takes over again. Run the installer to patch it again later.";
-    [alert addButtonWithTitle:@"Restore and Relaunch"];
-    [alert addButtonWithTitle:@"Cancel"];
+    alert.messageText = DPZh(@"Restore the original Dia?");
+    alert.informativeText = DPZh(@"Dia will relaunch without patches, and its own updater takes over again. Run the installer to patch it again later.");
+    [alert addButtonWithTitle:DPZh(@"Restore and Relaunch")];
+    [alert addButtonWithTitle:DPZh(@"Cancel")];
     DPPresentAlert(alert, self.window, ^(NSModalResponse response) {
         if (response == NSAlertFirstButtonReturn) DPHandOffAndQuit(@[@"uninstall"]);
     });
@@ -129,14 +132,14 @@ static NSString *DPUpdateSummary(DPUpdates *updates) {
 - (void)exportSettings:(id)sender {
     NSError *error = nil;
     NSData *json = DPExportConfigJSON(&error);
-    if (!json) return [self report:@"Couldn’t export settings" text:error.localizedDescription];
+    if (!json) return [self report:DPZh(@"Couldn’t export settings") text:error.localizedDescription];
     NSSavePanel *panel = [NSSavePanel savePanel];
     panel.allowedContentTypes = @[ UTTypeJSON ];
     panel.nameFieldStringValue = @"diatweaks-config.json";
     DPPresentPanel(panel, self.window, ^(NSModalResponse response) {
         NSError *writeError = nil;
         if (response == NSModalResponseOK && ![json writeToURL:panel.URL options:NSDataWritingAtomic error:&writeError])
-            [self report:@"Couldn’t save the file" text:writeError.localizedDescription];
+            [self report:DPZh(@"Couldn’t save the file") text:writeError.localizedDescription];
     });
 }
 
@@ -147,7 +150,7 @@ static NSString *DPUpdateSummary(DPUpdates *updates) {
         NSError *error = nil;
         NSData *data = response == NSModalResponseOK ? [NSData dataWithContentsOfURL:panel.URL options:0 error:&error] : nil;
         if (data) [self confirmImport:data];
-        else if (response == NSModalResponseOK) [self report:@"Couldn’t read the file" text:error.localizedDescription];
+        else if (response == NSModalResponseOK) [self report:DPZh(@"Couldn’t read the file") text:error.localizedDescription];
     });
 }
 
@@ -155,7 +158,7 @@ static NSString *DPUpdateSummary(DPUpdates *updates) {
     NSError *error = nil;
     DPConfigPreview *merge = DPPreviewConfigData(data, NO, &error);
     DPConfigPreview *replace = merge ? DPPreviewConfigData(data, YES, &error) : nil;
-    if (!replace) return [self report:@"Couldn’t import settings" text:error.localizedDescription];
+    if (!replace) return [self report:DPZh(@"Couldn’t import settings") text:error.localizedDescription];
     if (merge.isEmpty && replace.isEmpty) return [self alreadyMatches:merge];
 
     NSMutableArray<NSString *> *lines = [NSMutableArray new];
@@ -167,15 +170,15 @@ static NSString *DPUpdateSummary(DPUpdates *updates) {
     [self addNotes:merge to:lines];
 
     NSAlert *alert = [NSAlert new];
-    alert.messageText = @"Import settings?";
+    alert.messageText = DPZh(@"Import settings?");
     alert.informativeText = [lines componentsJoinedByString:@"\n"];
-    for (NSString *title in @[ @"Merge", @"Replace All", @"Cancel" ]) [alert addButtonWithTitle:title];
+    for (NSString *title in @[ DPZh(@"Merge"), DPZh(@"Replace All"), DPZh(@"Cancel") ]) [alert addButtonWithTitle:title];
     DPPresentAlert(alert, self.window, ^(NSModalResponse response) {
         if (response == NSAlertThirdButtonReturn) return;
         NSError *error = nil;
         DPConfigImport *result = DPImportConfigData(data, response == NSAlertSecondButtonReturn, &error);
         if (result) [self summarize:result];
-        else [self report:@"Couldn’t import settings" text:error.localizedDescription];
+        else [self report:DPZh(@"Couldn’t import settings") text:error.localizedDescription];
     });
 }
 
@@ -193,9 +196,9 @@ static NSString *DPTally(NSUInteger count, NSString *noun) {
     NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObject:@"Nothing in the file differs from this Mac, so nothing needs to change."];
     [self addNotes:preview to:lines];
     NSAlert *alert = [NSAlert new];
-    alert.messageText = @"Already matches";
+    alert.messageText = DPZh(@"Already matches");
     alert.informativeText = [lines componentsJoinedByString:@"\n"];
-    [alert addButtonWithTitle:@"OK"];
+    [alert addButtonWithTitle:DPZh(@"OK")];
     DPPresentAlert(alert, self.window, ^(NSModalResponse response) {});
 }
 
@@ -207,10 +210,10 @@ static NSString *DPTally(NSUInteger count, NSString *noun) {
     if (result.unknownKeys.count) [lines addObject:[@"Skipped what this version doesn’t know: " stringByAppendingFormat:@"%@.", [result.unknownKeys componentsJoinedByString:@", "]]];
     if (result.relaunchTitles.count) [lines addObject:[@"Relaunch Dia to finish: " stringByAppendingFormat:@"%@.", [result.relaunchTitles componentsJoinedByString:@", "]]];
     NSAlert *alert = [NSAlert new];
-    alert.messageText = @"Settings imported";
+    alert.messageText = DPZh(@"Settings imported");
     alert.informativeText = [lines componentsJoinedByString:@"\n"];
-    [alert addButtonWithTitle:result.relaunchTitles.count ? @"Relaunch Now" : @"OK"];
-    if (result.relaunchTitles.count) [alert addButtonWithTitle:@"Later"];
+    [alert addButtonWithTitle:result.relaunchTitles.count ? DPZh(@"Relaunch Now") : DPZh(@"OK")];
+    if (result.relaunchTitles.count) [alert addButtonWithTitle:DPZh(@"Later")];
     BOOL relaunch = result.relaunchTitles.count > 0;
     DPPresentAlert(alert, self.window, ^(NSModalResponse response) {
         if (relaunch && response == NSAlertFirstButtonReturn) DPHandOffAndQuit(@[@"apply"]);

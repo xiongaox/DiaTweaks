@@ -106,7 +106,7 @@ static void DPAppendSearch(NSMutableString *search, DPPatch *patch) {
 
 - (NSView *)makeSafeModeRow {
     NSView *row = DPRow(DPLabel(@"Patches are off because Dia quit unexpectedly right after opening.", 13, NSFontWeightRegular, NSColor.labelColor),
-                        [NSButton buttonWithTitle:@"Turn Patches Back On" target:self action:@selector(leaveSafeMode:)]);
+                        [NSButton buttonWithTitle:DPZh(@"Turn Patches Back On") target:self action:@selector(leaveSafeMode:)]);
     [self.searchText setObject:@"Safe mode patches off crashed quit unexpectedly turn back on" forKey:row];
     return row;
 }
@@ -131,7 +131,7 @@ static void DPAppendSearch(NSMutableString *search, DPPatch *patch) {
 
 - (NSView *)makeExperimentalRow {
     self.experimentalLabel = DPLabel(@"", 13, NSFontWeightRegular, NSColor.labelColor);
-    NSView *row = DPRow(self.experimentalLabel, [NSButton buttonWithTitle:@"Show" target:self action:@selector(showExperimental:)]);
+    NSView *row = DPRow(self.experimentalLabel, [NSButton buttonWithTitle:DPZh(@"Show") target:self action:@selector(showExperimental:)]);
     [self.searchText setObject:@"experimental hidden tweaks show still being tested" forKey:row];
     return row;
 }
@@ -195,9 +195,9 @@ static void DPAppendSearch(NSMutableString *search, DPPatch *patch) {
     NSMutableArray<NSString *> *shown = [NSMutableArray new];
     for (NSValue *value in members) {
         DPPatch *member = value.pointerValue;
-        if (DPShownOn(member)) [shown addObject:member->title];
+        if (DPShownOn(member)) [shown addObject:DPZh(member->title)];
     }
-    NSString *note = every ? [shared stringByReplacingOccurrencesOfString:@"this" withString:@"these"]
+    NSString *note = every ? (DPChineseTranslate ? shared : [shared stringByReplacingOccurrencesOfString:@"this" withString:@"these"])
                            : [shown componentsJoinedByString:@" · "];
     entry.note.stringValue = note ?: @"";
     entry.note.hidden = !entry.note.stringValue.length;
@@ -222,8 +222,10 @@ static void DPAppendSearch(NSMutableString *search, DPPatch *patch) {
 - (void)syncState {
     DPSyncPauseRow(self.pauseLabel, self.pauseButton);
     self.hiddenExperimental = DPHiddenExperimentalCount();
-    self.experimentalLabel.stringValue = [NSString stringWithFormat:@"%lu experimental tweak%@ hidden.", self.hiddenExperimental,
-                                          self.hiddenExperimental == 1 ? @" is" : @"s are"];
+    self.experimentalLabel.stringValue = DPChineseTranslate
+        ? [NSString stringWithFormat:@"%lu 个实验性补丁已隐藏。", self.hiddenExperimental]
+        : [NSString stringWithFormat:@"%lu experimental tweak%@ hidden.", self.hiddenExperimental,
+           self.hiddenExperimental == 1 ? @" is" : @"s are"];
     [self.sectionEyes enumerateKeysAndObjectsUsingBlock:^(NSString *section, NSImageView *eye, BOOL *stop) {
         NSString *hint = DPWhyHiddenBy(DPPatchNamed(self.sectionHiders[section]));
         DPSetHint(eye, hint);

@@ -210,7 +210,7 @@ NSColor *DPTintColor(NSString *tint) {
 }
 
 NSTextField *DPLabel(NSString *text, CGFloat size, NSFontWeight weight, NSColor *color) {
-    NSTextField *label = [NSTextField wrappingLabelWithString:text];
+    NSTextField *label = [NSTextField wrappingLabelWithString:DPZh(text)];
     label.lineBreakStrategy = NSLineBreakStrategyStandard;
     label.font = [NSFont systemFontOfSize:size weight:weight];
     label.textColor = color;

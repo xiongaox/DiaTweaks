@@ -151,7 +151,7 @@ static __weak DPPaneView *DPShownPane;
     self.shown = DPShownPane = pane;
     __weak DPSettings *weakSelf = self;
     pane.titleChanged = ^(NSString *title, BOOL canGoBack) {
-        if (title) weakSelf.title.stringValue = weakSelf.shownTitle = title;
+        if (title) weakSelf.title.stringValue = weakSelf.shownTitle = DPZh(title);
         [weakSelf borrowBack:canGoBack];
     };
     [self allowResizing:YES];
@@ -170,7 +170,7 @@ static __weak DPPaneView *DPShownPane;
             break;
         }
     self.originalTitle = self.title.stringValue;
-    if (pane.title) self.title.stringValue = self.shownTitle = pane.title;
+    if (pane.title) self.title.stringValue = self.shownTitle = DPZh(pane.title);
 }
 
 - (void)hidePane {
@@ -287,8 +287,8 @@ static NSView *DPLinkCell(NSTableView *table, NSString *title, NSString *symbol)
     if (cell) return cell;
     cell = [objc_getClass(DPDiaSettingsSidebarCell) new] ?: DPPlainLinkCell();
     cell.identifier = identifier;
-    cell.textField.stringValue = title;
-    cell.imageView.image = [NSImage imageWithSystemSymbolName:symbol accessibilityDescription:title];
+    cell.textField.stringValue = DPZh(title);
+    cell.imageView.image = [NSImage imageWithSystemSymbolName:symbol accessibilityDescription:DPZh(title)];
     return cell;
 }
 

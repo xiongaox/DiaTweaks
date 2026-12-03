@@ -52,27 +52,32 @@ NSString *DPActiveSummary(DPPatch *patch) {
     if (why || !DPShownOn(patch)) return why;
     NSMutableArray<NSString *> *options = [NSMutableArray new];
     DPForEachOption(patch, ^(DPPatch *option) {
-        if (DPShownOn(option)) [options addObject:option->title];
+        if (DPShownOn(option)) [options addObject:DPZh(option->title)];
     });
     return [options componentsJoinedByString:@" · "];
 }
 
 NSString *DPWhyDisabled(DPPatch *patch) {
-    if (patch->unavailable) return @"Unavailable on this Dia version.";
+    if (patch->unavailable) return DPZh(@"Unavailable on this Dia version.");
     NSString *problem = DPLocalProblem(patch);
     if (problem) return problem;
     int hops = 0;
     for (DPPatch *required = DPRequired(patch); required && hops++ < 32; required = DPRequired(required))
-        if (!DPShownOn(required)) return [NSString stringWithFormat:@"Needs %@.", required->title];
+        if (!DPShownOn(required))
+            return DPChineseTranslate ? [NSString stringWithFormat:@"需要先开启 %@。", DPZh(required->title)]
+                                      : [NSString stringWithFormat:@"Needs %@.", required->title];
     DPPatch *cover = DPPatchNamed(patch->coveredBy);
-    return DPShownOn(cover) ? [NSString stringWithFormat:@"%@ hides this too.", cover->title] : nil;
+    if (!DPShownOn(cover)) return nil;
+    return DPChineseTranslate ? [NSString stringWithFormat:@"%@ 已包含此功能。", DPZh(cover->title)]
+                              : [NSString stringWithFormat:@"%@ hides this too.", cover->title];
 }
 
 NSString *DPWhyHiddenBy(DPPatch *disabler) {
     if (!DPShownOn(disabler)) return nil;
     for (NSUInteger i = 0; i < DPPatchCount; i++)
         if (DPRequired(DPPatches[i]) == disabler && DPShownOn(DPPatches[i])) return nil;
-    return [NSString stringWithFormat:@"Hidden while %@ is on", disabler->title];
+    return DPChineseTranslate ? [NSString stringWithFormat:@"开启 %@ 时隐藏", DPZh(disabler->title)]
+                              : [NSString stringWithFormat:@"Hidden while %@ is on", disabler->title];
 }
 
 NSString *DPWhyHidden(DPPatch *patch) { return DPShownOn(patch) ? DPWhyHiddenBy(DPPatchNamed(patch->disabledBy)) : nil; }
@@ -101,15 +106,15 @@ static BOOL DPNeedsRelaunchToResume(void) { return !DPPaused && DPPausedAtLaunch
 
 void DPSyncPauseRow(NSTextField *label, NSButton *button) {
     if (DPNeedsRelaunchToResume()) {
-        label.stringValue = @"Tweaks will resume when Dia relaunches.";
-        button.title = @"Relaunch";
+        label.stringValue = DPZh(@"Tweaks will resume when Dia relaunches.");
+        button.title = DPZh(@"Relaunch");
         return;
     }
-    label.stringValue = DPPaused ? @"Tweaks are paused, so none of them are running. Your settings are kept."
-                                 : @"Pause every tweak and keep their settings.";
-    if (!DPPaused) button.title = @"Pause Tweaks";
-    else if (DPPausedAtLaunch && !DPSafeMode) button.title = @"Resume and Relaunch";
-    else button.title = @"Resume Tweaks";
+    label.stringValue = DPPaused ? DPZh(@"Tweaks are paused, so none of them are running. Your settings are kept.")
+                                 : DPZh(@"Pause every tweak and keep their settings.");
+    if (!DPPaused) button.title = DPZh(@"Pause Tweaks");
+    else if (DPPausedAtLaunch && !DPSafeMode) button.title = DPZh(@"Resume and Relaunch");
+    else button.title = DPZh(@"Resume Tweaks");
 }
 
 static void DPRelaunchToResume(void) {
@@ -135,11 +140,18 @@ void DPSetTweaksPaused(BOOL paused, NSWindow *window) {
     DPApplySavedSettings();
     if (!waiting.count || DPTesting) return;
     NSAlert *alert = [NSAlert new];
-    alert.messageText = @"Relaunch Dia to finish pausing?";
-    alert.informativeText = [NSString stringWithFormat:@"%@ only %@ after a relaunch. Every other tweak is already off.",
-                             [waiting componentsJoinedByString:@", "], waiting.count == 1 ? @"stops" : @"stop"];
-    [alert addButtonWithTitle:@"Relaunch"];
-    [alert addButtonWithTitle:@"Later"];
+    alert.messageText = DPZh(@"Relaunch Dia to finish pausing?");
+    if (DPChineseTranslate) {
+        NSMutableArray<NSString *> *zh = [NSMutableArray new];
+        for (NSString *title in waiting) [zh addObject:DPZh(title)];
+        alert.informativeText = [NSString stringWithFormat:@"%@ 需要在重新启动后才会停止。其余补丁已全部关闭。",
+                                 [zh componentsJoinedByString:@"、"]];
+    } else {
+        alert.informativeText = [NSString stringWithFormat:@"%@ only %@ after a relaunch. Every other tweak is already off.",
+                                 [waiting componentsJoinedByString:@", "], waiting.count == 1 ? @"stops" : @"stop"];
+    }
+    [alert addButtonWithTitle:DPZh(@"Relaunch")];
+    [alert addButtonWithTitle:DPZh(@"Later")];
     DPPresentAlert(alert, window, ^(NSModalResponse response) {
         if (response == NSAlertFirstButtonReturn) DPHandOffAndQuit(@[@"apply"]);
     });

@@ -1,7 +1,19 @@
 #import "EdgeToEdge.h"
+#import "Patches/Chinese/Chinese.h"
 
 const CGFloat DPWindowPadding = 6;
+static NSString *const DPGutterSetting = @"windowGutter";
 NSHashTable<NSView *> *DPContainers;
+
+// The gap to leave around the page. Default 10 matches Arc; 6 is Dia's own, and 0 is the same as Edge-to-Edge being on.
+// Bigger values pull the page in from Dia's frame to widen the margin.
+CGFloat DPWindowGutter(void) {
+    id saved = [DPSettingsDefaults() objectForKey:DPGutterSetting];
+    double gap = [saved isKindOfClass:NSNumber.class] ? [saved doubleValue] : 10;
+    return MIN(MAX(gap, 0), 20);
+}
+
+static BOOL DPWantsGutterAdjust(void) { return fabs(DPWindowGutter() - DPWindowPadding) > 0.01; }
 static char DPRequestedFrameKey, DPRadiusKey, DPAnimationKey, DPLiftKey, DPHeaderLiftedKey, DPHeaderRetriesKey;
 static NSHashTable<NSView *> *DPHeaders;
 
@@ -26,20 +38,23 @@ CGFloat DPEdgeToEdgeAmount(NSView *view) {
     return DPEdgeToEdge.progress * (1 - DPFullScreenOnly.progress);
 }
 
+// `delta` is how far to push the web content toward the window edge: positive expands (Edge-to-Edge), negative pulls it
+// back in to leave a gutter wider than Dia's own DPWindowPadding. A gutter of DPWindowPadding leaves Dia's frame alone.
 static NSRect DPEdgeToEdgeFrame(NSView *view, NSRect frame, CGFloat amount) {
-    CGFloat inset = amount * DPWindowPadding;
     NSView *superview = view.superview;
-    if (inset == 0 || !superview || DPChatCard(view)) return frame;
+    CGFloat gutter = DPWindowGutter();
+    CGFloat delta = DPWindowPadding - gutter + amount * gutter;
+    if (fabs(delta) < 0.01 || !superview || DPChatCard(view)) return frame;
     NSEdgeInsets gaps = DPGaps(superview, frame);
-    if (DPIsPadding(gaps.left)) frame.origin.x -= inset, frame.size.width += inset;
-    if (DPIsPadding(gaps.right)) frame.size.width += inset;
+    if (DPIsPadding(gaps.left)) frame.origin.x -= delta, frame.size.width += delta;
+    if (DPIsPadding(gaps.right)) frame.size.width += delta;
     if (DPIsPadding(gaps.top)) {
-        frame.size.height += inset;
-        if (superview.isFlipped) frame.origin.y -= inset;
+        frame.size.height += delta;
+        if (superview.isFlipped) frame.origin.y -= delta;
     }
     if (DPIsPadding(gaps.bottom)) {
-        frame.size.height += inset;
-        if (!superview.isFlipped) frame.origin.y -= inset;
+        frame.size.height += delta;
+        if (!superview.isFlipped) frame.origin.y -= delta;
     }
     return frame;
 }
@@ -74,7 +89,7 @@ void DPSyncCornerRadius(NSView *container) {
     if (!requested) return;
     CGFloat amount = active ? DPEdgeToEdgeAmount(container) : 0;
     NSRect dia = requested.rectValue;
-    NSRect adjusted = amount > 0 ? DPEdgeToEdgeFrame(container, dia, amount) : dia;
+    NSRect adjusted = (active || DPWantsGutterAdjust()) ? DPEdgeToEdgeFrame(container, dia, amount) : dia;
     DPSetCornerRadius(container, NSEqualRects(adjusted, dia) ? 0 : amount * DPWindowPadding, NO);
 }
 
@@ -106,7 +121,8 @@ static void DPNoteLift(NSView *container, CGFloat lift) {
 }
 
 static void DPContainer_setFrame(NSView *self, SEL _cmd, NSRect frame) {
-    BOOL active = DPEdgeToEdgeActive();
+    BOOL active = DPEdgeToEdgeActive(), may = DPMayAdjust(self);
+    BOOL adjust = active || (may && DPWantsGutterAdjust());
     if (active) {
         NSAnimationContext *context = NSAnimationContext.currentContext;
         if (context.allowsImplicitAnimation || CATransaction.animationDuration > 0) {
@@ -118,13 +134,13 @@ static void DPContainer_setFrame(NSView *self, SEL _cmd, NSRect frame) {
         DPSet(self, &DPAnimationKey, nil);
     }
     // Only a live override needs Dia's frame kept: otherwise this is one NSValue and one associated write per frame set.
-    BOOL recording = active || DPGet(self, &DPRequestedFrameKey) || DPGet(self, &DPAnimationKey);
+    BOOL recording = adjust || DPGet(self, &DPRequestedFrameKey) || DPGet(self, &DPAnimationKey);
     if (recording) {
         DPSet(self, &DPRequestedFrameKey, @(frame));
         [DPContainers addObject:self];
     }
-    CGFloat amount = active && DPMayAdjust(self) ? DPEdgeToEdgeAmount(self) : 0;
-    NSRect adjusted = amount > 0 ? DPEdgeToEdgeFrame(self, frame, amount) : frame;
+    CGFloat amount = active && may ? DPEdgeToEdgeAmount(self) : 0;
+    NSRect adjusted = adjust ? DPEdgeToEdgeFrame(self, frame, amount) : frame;
     if (recording) {
         DPSetCornerRadius(self, NSEqualRects(adjusted, frame) ? 0 : amount * DPWindowPadding, YES);
         DPNoteLift(self, DPTopLift(self, frame, adjusted));
@@ -209,6 +225,59 @@ void DPRelayoutContainers(void) {
     for (NSView *header in DPHeaders.allObjects) header.needsLayout = YES;
 }
 
+@interface DPGutterRow : NSStackView <NSTextFieldDelegate>
+@property NSSlider *slider;
+@property NSTextField *field;
+@end
+
+@implementation DPGutterRow
+- (void)tune:(NSControl *)control {
+    double gap = round(MIN(MAX(control.doubleValue, 0), 20));
+    self.slider.doubleValue = self.field.doubleValue = gap;
+    [DPSettingsDefaults() setDouble:gap forKey:DPGutterSetting];
+    DPRelayoutContainers();
+    // Containers that were left at Dia's own frame weren't tracked; nudge them so the new gutter applies now.
+    for (NSView *container in DPFindViews(DPDiaContentContainer)) {
+        if (DPRequestedFrame(container)) continue;
+        container.needsLayout = YES;
+        container.frame = container.frame;
+    }
+}
+- (BOOL)control:(NSControl *)control textView:(NSTextView *)textView doCommandBySelector:(SEL)command {
+    if (command == @selector(moveUp:)) self.field.doubleValue += 1;
+    else if (command == @selector(moveDown:)) self.field.doubleValue -= 1;
+    else return NO;
+    [self tune:self.field];
+    [textView selectAll:nil];
+    return YES;
+}
+@end
+
+static NSArray<NSView *> *DPEdgeToEdgeRows(void) {
+    DPGutterRow *row = [DPGutterRow new];
+    double gap = DPWindowGutter();
+    row.slider = [NSSlider sliderWithValue:gap minValue:0 maxValue:20 target:row action:@selector(tune:)];
+    row.field = [NSTextField textFieldWithString:@""];
+    NSNumberFormatter *whole = [NSNumberFormatter new];
+    whole.maximumFractionDigits = 0;
+    row.field.formatter = whole;
+    row.field.doubleValue = gap;
+    row.field.alignment = NSTextAlignmentRight;
+    row.field.target = row.field.delegate = row;
+    row.field.action = @selector(tune:);
+    [row.field.widthAnchor constraintEqualToConstant:44].active = YES;
+    [row.slider setContentHuggingPriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+    NSTextField *hint = [NSTextField wrappingLabelWithString:DPZh(@"The gap around the page when Edge-to-Edge is off. 6 pt is Dia’s own; 10 pt matches Arc.")];
+    hint.font = [NSFont systemFontOfSize:NSFont.smallSystemFontSize];
+    hint.textColor = NSColor.secondaryLabelColor;
+    NSStackView *controls = [NSStackView stackViewWithViews:@[ row.slider, row.field, [NSTextField labelWithString:@"pt"] ]];
+    [row setViews:@[ [NSTextField labelWithString:DPZh(@"Window Gap")], controls, hint ] inGravity:NSStackViewGravityTop];
+    row.orientation = NSUserInterfaceLayoutOrientationVertical;
+    row.alignment = NSLayoutAttributeLeading;
+    [controls.widthAnchor constraintEqualToAnchor:row.widthAnchor].active = YES;
+    return @[ row ];
+}
+
 static NSString *DPVerifyEdgeToEdge(DPPatch *patch) {
     NSArray<NSView *> *containers = DPFindViews(DPDiaContentContainer);
     if (!containers.count) return @"no web content found";
@@ -223,7 +292,8 @@ static NSString *DPVerifyEdgeToEdge(DPPatch *patch) {
         if (layer && (DPCornersRound(layer, YES) == square || (!DPSidebarPage(container) && DPCornersRound(layer, NO) == square)))
             return square ? @"corners stay round in full screen" : @"corners are square out of full screen";
         if (!patch->on || DPEdgeToEdgeAmount(container) == 0 || DPChatCard(container)) {
-            if (!NSEqualRects(container.frame, requested.rectValue)) return @"web content isn't where Dia put it";
+            NSRect expected = DPEdgeToEdgeFrame(container, requested.rectValue, 0);
+            if (!NSEqualRects(container.frame, expected)) return @"web content isn't where Dia put it";
             continue;
         }
         NSEdgeInsets gaps = DPGaps(container.superview, container.frame);
@@ -252,6 +322,8 @@ DP_PATCH(DPEdgeToEdge) {
     .tint = @"systemBlueColor",
     .section = @"Page",
     .classes = DPClasses(DPDiaContentContainer, DPDiaShadowView),
+    .settings = DPSettingList({DPSettingNumber, @"windowGutter", .defaultNumber = 10, .min = 0, .max = 20}),
+    .rows = DPEdgeToEdgeRows,
     .install = DPInstallEdgeToEdge,
     .relayout = DPRelayoutContainers,
     .verify = DPVerifyEdgeToEdge,

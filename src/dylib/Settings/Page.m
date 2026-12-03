@@ -167,6 +167,7 @@ static void DPSelectChoice(NSPopUpButton *picker, DPPatch *patch) {
 
 - (NSView *)choiceRowFor:(DPPatch *)patch {
     NSMenu *menu = patch->choices();
+    for (NSMenuItem *item in menu.itemArray) item.title = DPZh(item.title);
     NSPopUpButton *picker = [NSPopUpButton new];
     picker.menu = menu;
     picker.controlSize = NSControlSizeSmall;
