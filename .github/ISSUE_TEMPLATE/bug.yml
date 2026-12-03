@@ -45,6 +45,7 @@ body:
         - Keep Folders Open
         - Translucent Sidebar
         - Compact Sidebar Header
+        - Show Address in Sidebar
         - Open Sidebar Instantly
         - Show Repo on Pull Requests
         - Hide Group Background
@@ -91,6 +92,7 @@ body:
         - Fall Back to Dia Default
         - Turn Off AI
         - Morning Brief Language
+        - Chinese Localization
         - Exclude Sites from AI History Search
         - Hide Chat Button
         - Hide Chats Button
@@ -108,6 +110,7 @@ body:
         - Local Tweaks
         - Skip Account
         - Launch Flags
+        - Force Appearance
         - Dock Click Shows Existing Window
         - Allow 1Password
         - Allow Bitwarden
